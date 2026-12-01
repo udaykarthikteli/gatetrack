@@ -1,2 +1,2 @@
 import type {Config} from 'tailwindcss'
-export default {darkMode:'media',content:['./app/**/*.{ts,tsx}'],theme:{extend:{}},plugins:[]} satisfies Config
+export default {darkMode:'class',content:['./app/**/*.{ts,tsx}','./components/**/*.{ts,tsx}'],theme:{extend:{}},plugins:[]} satisfies Config
