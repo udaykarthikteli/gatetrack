@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {usePathname,useRouter} from 'next/navigation'
-import {LayoutDashboard,CalendarCheck,NotebookPen,LogOut} from 'lucide-react'
+import {LayoutDashboard,CalendarCheck,NotebookPen,LogOut,Sigma} from 'lucide-react'
 import {supabase} from '@/lib/supabase'
 const nav=[{h:'/',l:'Dashboard',i:LayoutDashboard},{h:'/plan',l:"Today's Plan",i:CalendarCheck},{h:'/notes',l:'Notes',i:NotebookPen}]
 export default function L({children}:{children:React.ReactNode}){
@@ -12,17 +12,19 @@ export default function L({children}:{children:React.ReactNode}){
     const {data:s}=supabase.auth.onAuthStateChange((_e,ss)=>{if(!ss)r.replace('/login')})
     return()=>s.subscription.unsubscribe()
   },[r])
-  if(!ok)return <div className="p-8 text-center text-zinc-500">Loading…</div>
+  if(!ok)return <div className="grid min-h-screen place-items-center"><Sigma className="animate-spin text-cyan-400" size={36}/></div>
   const out=()=>supabase.auth.signOut()
+  const act='border border-cyan-400/40 bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.25)]'
+  const idle='border border-transparent text-zinc-400 hover:bg-white/5 hover:text-cyan-300 hover:shadow-[0_0_16px_rgba(34,211,238,0.2)]'
   return <div className="min-h-screen md:flex">
-    <aside className="hidden w-56 shrink-0 flex-col gap-1 border-r border-zinc-200 p-4 dark:border-zinc-800 md:flex">
-      <h1 className="mb-4 text-lg font-bold">GATETrack</h1>
-      {nav.map(n=><Link key={n.h} href={n.h} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${p===n.h?'bg-indigo-600 text-white':'hover:bg-zinc-200 dark:hover:bg-zinc-800'}`}><n.i size={18}/>{n.l}</Link>)}
-      <button onClick={out} className="mt-auto flex items-center gap-2 px-3 py-2 text-zinc-500"><LogOut size={18}/>Log out</button>
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-1.5 border-r border-white/10 bg-black/30 p-4 backdrop-blur-xl md:flex">
+      <div className="mb-5 flex items-center gap-2"><Sigma className="text-cyan-300" size={26}/><h1 className="glow-text text-xl font-extrabold">GATETrack</h1></div>
+      {nav.map(n=><Link key={n.h} href={n.h} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${p===n.h?act:idle}`}><n.i size={18}/>{n.l}</Link>)}
+      <button onClick={out} className={`mt-auto flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${idle}`}><LogOut size={18}/>Log out</button>
     </aside>
-    <main className="min-w-0 flex-1 p-4 pb-24 md:max-w-4xl md:p-8">{children}</main>
-    <nav className="fixed inset-x-0 bottom-0 flex justify-around border-t border-zinc-200 bg-white py-2 dark:border-zinc-800 dark:bg-zinc-900 md:hidden">
-      {nav.map(n=><Link key={n.h} href={n.h} className={`flex flex-col items-center text-xs ${p===n.h?'text-indigo-600':'text-zinc-500'}`}><n.i size={20}/>{n.l.replace("Today's ",'')}</Link>)}
-      <button onClick={out} className="flex flex-col items-center text-xs text-zinc-500"><LogOut size={20}/>Log out</button>
+    <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 p-4 pb-28 md:p-8">{children}</main>
+    <nav className="fixed inset-x-3 bottom-3 flex justify-around rounded-2xl border border-white/10 bg-black/60 py-2 shadow-[0_0_30px_rgba(99,102,241,0.25)] backdrop-blur-xl md:hidden">
+      {nav.map(n=><Link key={n.h} href={n.h} className={`flex flex-col items-center gap-0.5 text-xs ${p===n.h?'text-cyan-300 drop-shadow-[0_0_8px_#22d3ee]':'text-zinc-400'}`}><n.i size={20}/>{n.l.replace("Today's ",'')}</Link>)}
+      <button onClick={out} className="flex flex-col items-center gap-0.5 text-xs text-zinc-400"><LogOut size={20}/>Log out</button>
     </nav></div>
 }
