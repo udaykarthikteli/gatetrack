@@ -3,7 +3,7 @@ import {useState} from 'react'
 import {useRouter} from 'next/navigation'
 import {Mail,Lock,User,Eye,EyeOff,Timer,NotebookPen,Flame,Sigma} from 'lucide-react'
 import {supabase} from '@/lib/supabase'
-const base='w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pr-3 text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-cyan-400 focus:shadow-[0_0_0_3px_rgba(34,211,238,0.2)]'
+const base='w-full rounded-xl border border-white/10 bg-white/5 py-2.5 pr-3 text-zinc-100 placeholder-zinc-500 outline-none transition focus:border-cyan-400 focus:shadow-[0_0_0_3px_rgb(var(--c400)_/_0.2)]'
 function F({icon:I,right,...p}:{icon:React.ElementType,right?:React.ReactNode}&React.InputHTMLAttributes<HTMLInputElement>){
   return <div className="relative"><I size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500"/><input {...p} className={base+' pl-10'}/>{right&&<div className="absolute right-3 top-1/2 -translate-y-1/2">{right}</div>}</div>}
 const feats=[[Timer,'Daily 3.5-hour plan','Four focused sessions with built-in timers'],[NotebookPen,'Smart notes','Markdown notes that sync across devices'],[Flame,'Streaks & progress','Track every topic until Jan 31, 2027']] as const
@@ -23,10 +23,10 @@ export default function Login(){
     setBusy(false)
     if(error){setOk(false);setMsg(error.message)}else if(session)r.replace('/')
   }
-  const tab=(m:'login'|'signup',l:string)=><button type="button" onClick={()=>{setMode(m);setMsg('')}} className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${mode===m?'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-[0_0_18px_rgba(34,211,238,0.4)]':'text-zinc-400 hover:text-cyan-300'}`}>{l}</button>
+  const tab=(m:'login'|'signup',l:string)=><button type="button" onClick={()=>{setMode(m);setMsg('')}} className={`flex-1 rounded-lg py-2 text-sm font-medium transition ${mode===m?'bg-gradient-to-r from-cyan-500 to-indigo-500 text-white shadow-[0_0_18px_rgb(var(--c400)_/_0.4)]':'text-zinc-400 hover:text-cyan-300'}`}>{l}</button>
   return <div className="mx-auto grid min-h-screen max-w-5xl items-center gap-10 p-5 md:grid-cols-2">
     <div className="space-y-6">
-      <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl border border-cyan-400/50 bg-cyan-400/10 shadow-[0_0_28px_rgba(34,211,238,0.4)]"><Sigma className="text-cyan-300"/></div>
+      <div className="flex items-center gap-3"><div className="grid h-12 w-12 place-items-center rounded-2xl border border-cyan-400/50 bg-cyan-400/10 shadow-[0_0_28px_rgb(var(--c400)_/_0.4)]"><Sigma className="text-cyan-300"/></div>
         <h1 className="glow-text text-4xl font-extrabold tracking-tight">GATETrack</h1></div>
       <p className="text-lg text-zinc-300">Your GATE CSE 2027 preparation companion. Plan it. Study it. Track it.</p>
       <ul className="hidden space-y-3 md:block">{feats.map(([I,t,d])=><li key={t} className="neon flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3 backdrop-blur-md"><I className="text-cyan-300" size={20}/><div><p className="font-medium">{t}</p><p className="text-sm text-zinc-400">{d}</p></div></li>)}</ul></div>
@@ -40,7 +40,7 @@ export default function Login(){
         <label>Exam year<input className={base+' mt-1 px-3'} type="number" value={f.year} onChange={set('year')}/></label>
         <label>Hours/day<input className={base+' mt-1 px-3'} type="number" step="0.5" value={f.target} onChange={set('target')}/></label>
         <label>Theme<select className={base+' mt-1 px-2'} value={f.theme} onChange={set('theme')}><option value="dark">dark</option><option value="light">light</option><option value="system">system</option></select></label></div>}
-      <button disabled={busy} className="w-full rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgba(34,211,238,0.6)] disabled:opacity-60">{busy?'Please wait…':mode==='login'?'Log in':mode==='signup'?'Create account':'Send reset link'}</button>
+      <button disabled={busy} className="w-full rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgb(var(--c400)_/_0.6)] disabled:opacity-60">{busy?'Please wait…':mode==='login'?'Log in':mode==='signup'?'Create account':'Send reset link'}</button>
       {msg&&<p role="status" className={`rounded-lg px-3 py-2 text-sm ${ok?'bg-emerald-500/10 text-emerald-300':'bg-red-500/10 text-red-300'}`}>{msg}</p>}
       <div className="flex justify-between text-sm text-zinc-400">
         {mode==='forgot'?<button type="button" onClick={()=>setMode('login')} className="hover:text-cyan-300">Back to log in</button>:mode==='login'?<button type="button" onClick={()=>setMode('forgot')} className="hover:text-cyan-300">Forgot password?</button>:<span/>}</div>
