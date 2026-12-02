@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react'
 import {CheckCircle2,Circle,ChevronLeft,ChevronRight,Play,Pause,RotateCcw} from 'lucide-react'
 import {supabase,card,inp} from '@/lib/supabase'
 import {iso,addDays,clamp,planFor,START,END} from '@/lib/schedule'
+import Celebrate from '@/components/Celebrate'
 type P={done:boolean,seconds:number}
 function Timer({k,mins,saved,onSave}:{k:string,mins:number,saved:number,onSave:(s:number)=>void}){
   const [st,setSt]=useState<{acc:number,since:number|null}>(()=>{try{const s=localStorage.getItem(k);if(s)return JSON.parse(s)}catch{}return {acc:saved,since:null}})
@@ -21,17 +22,19 @@ function Timer({k,mins,saved,onSave}:{k:string,mins:number,saved:number,onSave:(
 export default function Plan(){
   const [date,setDate]=useState(()=>clamp(iso(new Date())))
   const [rows,setRows]=useState<Record<number,P>>({}),[loaded,setLoaded]=useState(false),[err,setErr]=useState('')
-  const plan=planFor(date)!
+  const plan=planFor(date)!,[cele,setCele]=useState(false)
   useEffect(()=>{setLoaded(false);supabase.from('session_progress').select('session_idx,done,seconds').eq('study_date',date).then(({data,error})=>{
     if(error)setErr(error.message);const m:Record<number,P>={};(data||[]).forEach(r=>{m[r.session_idx]={done:r.done,seconds:r.seconds}});setRows(m);setLoaded(true)})},[date])
   async function save(i:number,patch:Partial<P>){
     const cur:P={...{done:false,seconds:0},...rows[i],...patch};setRows(r=>({...r,[i]:cur}))
+    if(patch.done&&[0,1,2,3].every(k=>k===i||rows[k]?.done))setCele(true)
     const {data:{user}}=await supabase.auth.getUser()
     const {error}=await supabase.from('session_progress').upsert({user_id:user!.id,study_date:date,session_idx:i,...cur,updated_at:new Date().toISOString()})
     if(error)setErr(error.message)
   }
   const done=plan.reduce((a,s,i)=>a+(rows[i]?.done?s.m:0),0)
   return <div className="space-y-4">
+    {cele&&<Celebrate onClose={()=>setCele(false)}/>}
     <div className="flex items-center gap-2">
       <button aria-label="Previous day" disabled={date<=START} onClick={()=>setDate(addDays(date,-1))} className="p-2 disabled:opacity-30"><ChevronLeft/></button>
       <input type="date" min={START} max={END} value={date} onChange={e=>e.target.value&&setDate(clamp(e.target.value))} className={inp+' !w-auto'}/>
