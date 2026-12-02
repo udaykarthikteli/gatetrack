@@ -2,7 +2,7 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer} from 'recharts'
-import {Clock,CheckCircle2,ListTodo,Flame,Rocket} from 'lucide-react'
+import {Clock,CheckCircle2,ListTodo,Flame,Rocket,Trophy} from 'lucide-react'
 import {supabase,card} from '@/lib/supabase'
 import {syncBoard} from '@/lib/stats'
 import {accentRGB} from '@/lib/accent'
@@ -19,6 +19,8 @@ export default function Dash(){
     const {data:{user}}=await supabase.auth.getUser();setName((user?.user_metadata?.full_name||'').split(' ')[0])
     const {data,error}=await supabase.from('session_progress').select('study_date,session_idx,done,seconds')
     if(error)setErr(error.message);setRows(data||[]);syncBoard(data||[])})()},[])
+  const [mk,setMk]=useState<any>(null)
+  useEffect(()=>{Promise.all([supabase.from('mock_attempts').select('score,total_marks,week_no,test_no').not('submitted_at','is',null).order('week_no',{ascending:false}).limit(1),supabase.rpc('mock_board',{p_scope:'week'}),supabase.rpc('mock_board',{p_scope:'all'})]).then(([l,w,a])=>setMk({last:l.data?.[0]||null,wk:w.data,all:a.data}))},[])
   if(rows===null)return <p className="text-zinc-500">Loading…</p>
   const today=iso(new Date()),plan=planFor(today),h=new Date().getHours()
   const doneToday=rows.filter(r=>r.study_date===today&&r.done)
@@ -41,6 +43,13 @@ export default function Dash(){
         {plan?<ul className="mt-2 space-y-1 text-sm text-zinc-300">{plan.map((s,i)=><li key={i} className="truncate">{doneToday.some(r=>r.session_idx===i)?'✅':'⬜'} {s.n}: <span className="text-zinc-400">{s.t}</span></li>)}</ul>:<p className="mt-2 text-sm text-zinc-400">No scheduled sessions today.</p>}
         <Link href="/plan" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 px-5 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgb(var(--c400)_/_0.6)]"><Rocket size={18}/>Start Today&apos;s Study</Link></div></div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stat.map(([I,l,v,c])=><div key={l} className={card}><I size={20} className={c}/><p className="mt-2 text-2xl font-bold">{v}</p><p className="text-xs text-zinc-400">{l}</p></div>)}</div>
+    <div className={card}><p className="mb-3 flex items-center gap-2 text-sm font-medium"><Trophy size={16} className="text-cyan-300"/>Sunday Mega Mocks</p>
+      {mk?.last?<div className="grid grid-cols-3 gap-3 text-center">
+        <div><p className="text-2xl font-bold">{mk.last.score}<span className="text-sm text-zinc-500">/{mk.last.total_marks}</span></p><p className="text-xs text-zinc-400">Last mock marks</p></div>
+        <div><p className="text-2xl font-bold">{mk.wk?.me?`#${mk.wk.me.rank}`:'–'}</p><p className="text-xs text-zinc-400">Rank this week</p></div>
+        <div><p className="text-2xl font-bold">{mk.all?.me?`#${mk.all.me.rank}`:'–'}</p><p className="text-xs text-zinc-400">All-time rank</p></div></div>
+      :<p className="text-sm text-zinc-400">No mock taken yet. Mega Mocks open every Sunday.</p>}
+      <Link href="/mock" className="mt-3 inline-block text-sm text-cyan-300">Open mock tests →</Link></div>
     <div className={card}><p className="mb-3 text-sm font-medium">Minutes studied · last 7 days</p>
       <div className="h-52"><ResponsiveContainer><BarChart data={week}><XAxis dataKey="d" fontSize={12} stroke="#71717a"/><YAxis fontSize={12} width={30} stroke="#71717a"/>
         <Tooltip cursor={{fill:'rgba(255,255,255,.05)'}} contentStyle={{background:'#0b0d1a',border:`1px solid rgba(${accentRGB()},.4)`,borderRadius:12}}/><Bar dataKey="min" fill={`rgb(${accentRGB()})`} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div>
