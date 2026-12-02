@@ -4,15 +4,21 @@ import Link from 'next/link'
 import {usePathname,useRouter} from 'next/navigation'
 import {LayoutDashboard,CalendarCheck,NotebookPen,LogOut,Sigma,Trophy,Settings as Cog} from 'lucide-react'
 import {supabase} from '@/lib/supabase'
+import {setPlan} from '@/lib/schedule'
 const nav=[{h:'/',l:'Dashboard',i:LayoutDashboard},{h:'/plan',l:"Today's Plan",i:CalendarCheck},{h:'/notes',l:'Notes',i:NotebookPen},{h:'/leaderboard',l:'Leaderboard',i:Trophy},{h:'/settings',l:'Settings',i:Cog}]
 export default function L({children}:{children:React.ReactNode}){
-  const r=useRouter(),p=usePathname(),[ok,setOk]=useState(false)
+  const r=useRouter(),p=usePathname(),[ok,setOk]=useState(false),[needs,setNeeds]=useState(false)
   useEffect(()=>{
-    supabase.auth.getSession().then(({data})=>data.session?setOk(true):r.replace('/login'))
+    void (async()=>{const {data:{session}}=await supabase.auth.getSession();if(!session){r.replace('/login');return}
+      const {data:pf}=await supabase.from('profiles').select('paper,plan_months,plan_start').eq('id',session.user.id).maybeSingle()
+      if(pf?.plan_months&&pf?.plan_start)setPlan(pf.plan_months,pf.plan_start)
+      setNeeds(!(pf?.paper&&pf?.plan_months&&pf?.plan_start));setOk(true)})()
     const {data:s}=supabase.auth.onAuthStateChange((_e,ss)=>{if(!ss)r.replace('/login')})
     return()=>s.subscription.unsubscribe()
   },[r])
-  if(!ok)return <div className="grid min-h-screen place-items-center"><Sigma className="animate-spin text-cyan-400" size={36}/></div>
+  useEffect(()=>{if(ok&&needs&&p!=='/onboarding')r.replace('/onboarding')},[ok,needs,p,r])
+  if(!ok||(needs&&p!=='/onboarding'))return <div className="grid min-h-screen place-items-center"><Sigma className="animate-spin text-cyan-400" size={36}/></div>
+  if(p==='/onboarding')return <div className="mx-auto max-w-3xl p-5">{children}</div>
   const out=()=>supabase.auth.signOut()
   const act='border border-cyan-400/40 bg-gradient-to-r from-cyan-500/20 to-indigo-500/20 text-cyan-300 shadow-[0_0_20px_rgb(var(--c400)_/_0.25)]'
   const idle='border border-transparent text-zinc-400 hover:bg-white/5 hover:text-cyan-300 hover:shadow-[0_0_16px_rgb(var(--c400)_/_0.2)]'
