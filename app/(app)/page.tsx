@@ -4,19 +4,21 @@ import Link from 'next/link'
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer} from 'recharts'
 import {Clock,CheckCircle2,ListTodo,Flame,Rocket} from 'lucide-react'
 import {supabase,card} from '@/lib/supabase'
+import {syncBoard} from '@/lib/stats'
+import {accentRGB} from '@/lib/accent'
 import {iso,addDays,planFor,END,DAYS} from '@/lib/schedule'
 type Row={study_date:string,session_idx:number,done:boolean,seconds:number}
 function Ring({p}:{p:number}){const r=42,c=2*Math.PI*r
-  return <div className="relative h-28 w-28 shrink-0"><svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><defs><linearGradient id="g"><stop offset="0" stopColor="#22d3ee"/><stop offset="1" stopColor="#a855f7"/></linearGradient></defs>
+  return <div className="relative h-28 w-28 shrink-0"><svg viewBox="0 0 100 100" className="h-full w-full -rotate-90"><defs><linearGradient id="g"><stop offset="0" stopColor={`rgb(${accentRGB()})`}/><stop offset="1" stopColor="#a855f7"/></linearGradient></defs>
     <circle cx="50" cy="50" r={r} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="9"/>
-    <circle cx="50" cy="50" r={r} fill="none" stroke="url(#g)" strokeWidth="9" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c*(1-p/100)} className="transition-all duration-700" style={{filter:'drop-shadow(0 0 6px #22d3ee)'}}/></svg>
+    <circle cx="50" cy="50" r={r} fill="none" stroke="url(#g)" strokeWidth="9" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c*(1-p/100)} className="transition-all duration-700" style={{filter:`drop-shadow(0 0 6px rgb(${accentRGB()}))`}}/></svg>
     <span className="absolute inset-0 grid place-items-center text-2xl font-bold">{p}%</span></div>}
 export default function Dash(){
   const [rows,setRows]=useState<Row[]|null>(null),[name,setName]=useState(''),[err,setErr]=useState('')
   useEffect(()=>{(async()=>{
     const {data:{user}}=await supabase.auth.getUser();setName((user?.user_metadata?.full_name||'').split(' ')[0])
     const {data,error}=await supabase.from('session_progress').select('study_date,session_idx,done,seconds')
-    if(error)setErr(error.message);setRows(data||[])})()},[])
+    if(error)setErr(error.message);setRows(data||[]);syncBoard(data||[])})()},[])
   if(rows===null)return <p className="text-zinc-500">Loading…</p>
   const today=iso(new Date()),plan=planFor(today),h=new Date().getHours()
   const doneToday=rows.filter(r=>r.study_date===today&&r.done)
@@ -37,10 +39,10 @@ export default function Dash(){
       <Ring p={pct}/>
       <div className="min-w-0 flex-1"><p className="font-semibold">Today&apos;s mission · {doneMin}/210 min</p>
         {plan?<ul className="mt-2 space-y-1 text-sm text-zinc-300">{plan.map((s,i)=><li key={i} className="truncate">{doneToday.some(r=>r.session_idx===i)?'✅':'⬜'} {s.n}: <span className="text-zinc-400">{s.t}</span></li>)}</ul>:<p className="mt-2 text-sm text-zinc-400">No scheduled sessions today.</p>}
-        <Link href="/plan" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 px-5 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgba(34,211,238,0.6)]"><Rocket size={18}/>Start Today&apos;s Study</Link></div></div>
+        <Link href="/plan" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 px-5 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgb(var(--c400)_/_0.6)]"><Rocket size={18}/>Start Today&apos;s Study</Link></div></div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stat.map(([I,l,v,c])=><div key={l} className={card}><I size={20} className={c}/><p className="mt-2 text-2xl font-bold">{v}</p><p className="text-xs text-zinc-400">{l}</p></div>)}</div>
     <div className={card}><p className="mb-3 text-sm font-medium">Minutes studied · last 7 days</p>
       <div className="h-52"><ResponsiveContainer><BarChart data={week}><XAxis dataKey="d" fontSize={12} stroke="#71717a"/><YAxis fontSize={12} width={30} stroke="#71717a"/>
-        <Tooltip cursor={{fill:'rgba(255,255,255,.05)'}} contentStyle={{background:'#0b0d1a',border:'1px solid rgba(34,211,238,.4)',borderRadius:12}}/><Bar dataKey="min" fill="#22d3ee" radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div>
+        <Tooltip cursor={{fill:'rgba(255,255,255,.05)'}} contentStyle={{background:'#0b0d1a',border:`1px solid rgba(${accentRGB()},.4)`,borderRadius:12}}/><Bar dataKey="min" fill={`rgb(${accentRGB()})`} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer></div></div>
   </div>
 }
