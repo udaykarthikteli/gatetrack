@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react'
 import {Palette,LogOut,Check,User,CalendarRange} from 'lucide-react'
 import PlanPicker from '@/components/PlanPicker'
+import {InstallCard} from '@/components/PWA'
 import {PLANS} from '@/lib/schedule'
 import {supabase,card} from '@/lib/supabase'
 import {ACCENTS,getAccent,setAccent} from '@/lib/accent'
@@ -18,6 +19,7 @@ export default function Settings(){
         <span className="mx-auto mb-2 block h-8 w-8 rounded-full" style={{background:`linear-gradient(135deg,${x.c},${x.c2})`,boxShadow:`0 0 14px ${x.c}`}}/>{x.name}
         {a===x.id&&<Check size={14} className="absolute right-2 top-2"/>}</button>)}</div>
       <p className="mt-3 text-xs text-zinc-500">Saved on this device. Set it on each device you use.</p></div>
+    <InstallCard/>
     <div className={card+' space-y-3'}><p className="flex items-center gap-2 font-semibold"><CalendarRange size={18} className="text-cyan-300"/>Study plan</p>
       <p className="text-sm text-zinc-400">GATE paper: <b className="text-zinc-200">{prof?.paper||'CS'}</b> (other papers coming soon){prof?.plan_months&&<> · Current: <b className="text-zinc-200">{PLANS.find(p=>p.m===prof.plan_months)?.name}</b> from {prof.plan_start}</>}</p>
       <PlanPicker key={prof?.plan_months||0} initial={prof?.plan_months} busy={busy} label="Switch to this plan" onSubmit={change}/>
