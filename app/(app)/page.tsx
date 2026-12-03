@@ -2,7 +2,10 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer} from 'recharts'
-import {Clock,CheckCircle2,ListTodo,Flame,Rocket,Trophy} from 'lucide-react'
+import {Clock,CheckCircle2,ListTodo,Flame,Rocket,Trophy,Zap} from 'lucide-react'
+import Celebrate from '@/components/Celebrate'
+import {levelOf} from '@/lib/levels'
+import {ACH} from '@/components/Achievements'
 import {supabase,card} from '@/lib/supabase'
 import {syncBoard} from '@/lib/stats'
 import {accentRGB} from '@/lib/accent'
@@ -21,6 +24,13 @@ export default function Dash(){
     if(error)setErr(error.message);setRows(data||[]);syncBoard(data||[])})()},[])
   const [mk,setMk]=useState<any>(null)
   useEffect(()=>{Promise.all([supabase.from('mock_attempts').select('score,total_marks,week_no,test_no').not('submitted_at','is',null).order('week_no',{ascending:false}).limit(1),supabase.rpc('mock_board',{p_scope:'week'}),supabase.rpc('mock_board',{p_scope:'all'})]).then(([l,w,a])=>setMk({last:l.data?.[0]||null,wk:w.data,all:a.data}))},[])
+  const [pg,setPg]=useState<{xp:number,achievements:string[]}|null>(null),[cele,setCele]=useState<{t:string,x:string}|null>(null)
+  useEffect(()=>{supabase.rpc('my_progress').then(({data})=>{if(!data)return;setPg(data)
+    try{const L=levelOf(data.xp),pl=localStorage.getItem('gt-level'),pa=localStorage.getItem('gt-ach')
+      localStorage.setItem('gt-level',String(L.n));localStorage.setItem('gt-ach',JSON.stringify(data.achievements))
+      if(pl&&L.n>+pl)setCele({t:'Level up!',x:`You are now ${L.name} (level ${L.n}). Keep climbing! 🚀`})
+      else if(pa){const old:string[]=JSON.parse(pa),nw=data.achievements.filter((a:string)=>!old.includes(a));if(nw.length)setCele({t:'Achievement unlocked!',x:nw.map((a:string)=>ACH[a]?.name).filter(Boolean).join(', ')})}
+    }catch{}})},[])
   if(rows===null)return <p className="text-zinc-500">Loading…</p>
   const today=iso(new Date()),plan=planFor(today),h=new Date().getHours()
   const doneToday=rows.filter(r=>r.study_date===today&&r.done)
@@ -34,6 +44,7 @@ export default function Dash(){
   const stat=[[Clock,'Study hours',(rows.reduce((a,r)=>a+r.seconds,0)/3600).toFixed(1),'text-cyan-300'],[CheckCircle2,'Topics done',core,'text-emerald-300'],[ListTodo,'Topics pending',Math.max(DAYS-core,0),'text-indigo-300'],[Flame,'Day streak',streak,'text-orange-300']] as const
   const left=Math.max(Math.ceil((Date.parse(END)-Date.now())/864e5),0)
   return <div className="space-y-5">
+    {cele&&<Celebrate title={cele.t} text={cele.x} onClose={()=>setCele(null)}/>}
     <div><h1 className="text-3xl font-extrabold">{h<12?'Good morning':h<18?'Good afternoon':'Good evening'}{name&&<>, <span className="glow-text">{name}</span></>} 👋</h1>
       <p className="mt-1 text-sm text-zinc-400">{new Date().toDateString()} · {left} days left in your plan (ends {new Date(END+'T00:00:00').toDateString().slice(4)})</p></div>
     {err&&<p className="text-sm text-red-400">{err}</p>}
@@ -43,6 +54,10 @@ export default function Dash(){
         {plan?<ul className="mt-2 space-y-1 text-sm text-zinc-300">{plan.map((s,i)=><li key={i} className="truncate">{doneToday.some(r=>r.session_idx===i)?'✅':'⬜'} {s.n}: <span className="text-zinc-400">{s.t}</span></li>)}</ul>:<p className="mt-2 text-sm text-zinc-400">No scheduled sessions today.</p>}
         <Link href="/plan" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 px-5 py-2.5 font-semibold text-white shadow-[0_0_24px_rgba(99,102,241,0.5)] transition hover:shadow-[0_0_36px_rgb(var(--c400)_/_0.6)]"><Rocket size={18}/>Start Today&apos;s Study</Link></div></div>
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{stat.map(([I,l,v,c])=><div key={l} className={card}><I size={20} className={c}/><p className="mt-2 text-2xl font-bold">{v}</p><p className="text-xs text-zinc-400">{l}</p></div>)}</div>
+    {pg&&(()=>{const L=levelOf(pg.xp);return <Link href="/progress" className={card+' block'}>
+      <div className="flex items-center justify-between"><p className="flex items-center gap-2 font-semibold"><Zap size={18} className="text-cyan-300"/>Level {L.n} · {L.name}</p><span className="text-sm text-cyan-300">{pg.xp} XP</span></div>
+      <div className="my-2 h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-gradient-to-r from-cyan-400 to-fuchsia-500 transition-all" style={{width:L.pct+'%'}}/></div>
+      <p className="text-xs text-zinc-400">{L.next?`${L.next-pg.xp} XP to ${L.nextName}`:'Max level reached'} · {pg.achievements.length}/{Object.keys(ACH).length} achievements · Progress and report card →</p></Link>})()}
     <div className={card}><p className="mb-3 flex items-center gap-2 text-sm font-medium"><Trophy size={16} className="text-cyan-300"/>Sunday Mega Mocks</p>
       {mk?.last?<div className="grid grid-cols-3 gap-3 text-center">
         <div><p className="text-2xl font-bold">{mk.last.score}<span className="text-sm text-zinc-500">/{mk.last.total_marks}</span></p><p className="text-xs text-zinc-400">Last mock marks</p></div>
