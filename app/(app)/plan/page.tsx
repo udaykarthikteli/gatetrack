@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {CheckCircle2,Circle,ChevronLeft,ChevronRight,Play,Pause,RotateCcw} from 'lucide-react'
 import {supabase,card,inp} from '@/lib/supabase'
 import {iso,addDays,clamp,planFor,START,END} from '@/lib/schedule'
@@ -7,18 +7,41 @@ import Celebrate from '@/components/Celebrate'
 import Link from 'next/link'
 type P={done:boolean,seconds:number}
 function Timer({k,mins,saved,onSave}:{k:string,mins:number,saved:number,onSave:(s:number)=>void}){
-  const [st,setSt]=useState<{acc:number,since:number|null}>(()=>{try{const s=localStorage.getItem(k);if(s)return JSON.parse(s)}catch{}return {acc:saved,since:null}})
-  const [,tick]=useState(0)
-  useEffect(()=>{if(st.since===null)return;const t=setInterval(()=>tick(x=>x+1),500);return()=>clearInterval(t)},[st.since])
-  const upd=(s:{acc:number,since:number|null})=>{setSt(s);localStorage.setItem(k,JSON.stringify(s))}
-  const el=st.acc+(st.since?Math.floor((Date.now()-st.since)/1000):0),left=Math.max(0,mins*60-el)
+  const cap=mins*60
+  const [st,setSt]=useState<{acc:number,on:boolean}>(()=>{let a=saved;try{const s=JSON.parse(localStorage.getItem(k)||'null');if(s&&typeof s.acc==='number')a=Math.max(a,s.acc)}catch{}return {acc:Math.min(a,cap),on:false}})
+  const [note,setNote]=useState(''),[warn,setWarn]=useState(false)
+  const ref=useRef(st),cb=useRef(onSave),L=useRef({t:Date.now(),act:Date.now(),saved:Math.floor(st.acc),away:false})
+  ref.current=st;cb.current=onSave
+  const put=(s:{acc:number,on:boolean})=>{ref.current=s;setSt(s);try{localStorage.setItem(k,JSON.stringify({acc:s.acc}))}catch{}}
+  // Time counts only while this tab is open, in front and in use. Away time and idle time are never counted.
+  useEffect(()=>{
+    const mark=()=>{L.current.act=Date.now();setWarn(false)}
+    const ev=['pointerdown','keydown','touchstart','scroll','mousemove'];ev.forEach(e=>window.addEventListener(e,mark,{passive:true}))
+    const vis=()=>{if(document.hidden){if(ref.current.on)L.current.away=true}else{L.current.t=Date.now();if(L.current.away){L.current.away=false;setNote('Welcome back. Time spent away was not counted.')}}}
+    document.addEventListener('visibilitychange',vis)
+    const id=setInterval(()=>{
+      const now=Date.now(),l=L.current,dt=Math.min((now-l.t)/1000,2);l.t=now
+      const s=ref.current;if(!s.on)return
+      if(document.hidden||!document.hasFocus())return
+      const idle=(now-l.act)/1000
+      if(idle>=600){put({...s,on:false});l.saved=Math.floor(s.acc);cb.current(l.saved);setWarn(false);setNote('Paused: no activity for 10 minutes. Tap Resume when you are back.');return}
+      setWarn(idle>=480)
+      const acc=Math.min(s.acc+dt,cap);put({acc,on:acc<cap})
+      if(Math.floor(acc)-l.saved>=30||acc>=cap){l.saved=Math.floor(acc);cb.current(l.saved)}
+    },1000)
+    return()=>{ev.forEach(e=>window.removeEventListener(e,mark));document.removeEventListener('visibilitychange',vis);clearInterval(id)}
+  },[])
+  const el=Math.floor(st.acc),left=Math.max(0,cap-el)
   const b='flex items-center gap-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-sm dark:border-zinc-700'
-  return <div className="mt-3 flex flex-wrap items-center gap-2">
+  const start=()=>{L.current.act=Date.now();L.current.t=Date.now();setNote('');put({...ref.current,on:true})}
+  const pause=()=>{put({...ref.current,on:false});L.current.saved=Math.floor(ref.current.acc);cb.current(L.current.saved)}
+  return <div className="mt-3 space-y-2"><div className="flex flex-wrap items-center gap-2">
     <span className="w-20 font-mono text-xl">{String(Math.floor(left/60)).padStart(2,'0')}:{String(left%60).padStart(2,'0')}</span>
-    {st.since===null?<button className={b} onClick={()=>upd({acc:el,since:Date.now()})}><Play size={14}/>{el?'Resume':'Start'}</button>
-      :<button className={b} onClick={()=>{upd({acc:el,since:null});onSave(el)}}><Pause size={14}/>Pause</button>}
-    <button className={b} onClick={()=>{upd({acc:0,since:null});onSave(0)}}><RotateCcw size={14}/>Reset</button>
-    {left===0&&<span className="text-sm text-green-600">Time&apos;s up ✓</span>}</div>
+    {left===0?<span className="text-sm text-green-600">Time&apos;s up ✓</span>:st.on?<button className={b} onClick={pause}><Pause size={14}/>Pause</button>:<button className={b} onClick={start}><Play size={14}/>{el?'Resume':'Start'}</button>}
+    <button className={b} onClick={()=>{put({acc:0,on:false});L.current.saved=0;cb.current(0)}}><RotateCcw size={14}/>Reset</button></div>
+    {warn&&<p className="text-xs text-amber-300">Still studying? Tap anywhere to keep the timer running.</p>}
+    {note&&<p className="text-xs text-amber-300">{note}</p>}
+    <p className="text-[11px] text-zinc-500">Counts only while this tab is open, in front and in use.</p></div>
 }
 export default function Plan(){
   const [date,setDate]=useState(()=>clamp(iso(new Date())))
