@@ -5,16 +5,19 @@ import {BarChart,Bar,XAxis,Tooltip,ResponsiveContainer} from 'recharts'
 import {supabase,card,inp} from '@/lib/supabase'
 import {BADGES,KEYS,BadgeIcon} from '@/components/Badges'
 import {accentRGB} from '@/lib/accent'
+import Duels from '@/components/Duels'
+import {levelOf} from '@/lib/levels'
+import {ACH,AchIcon} from '@/components/Achievements'
 type F={id:string,name:string,streak:number,hours:number,week_rank:number|null,all_rank:number|null,badges:string[]}
 type D={code:string,friends:F[],incoming:{id:string,name:string}[],outgoing:number,mine:string[],holders:{badge:string,name:string,me:boolean}[]}
 const PLAN:Record<number,string>={1:'1 Month',2:'2 Months',5:'5 Months',12:'1 Year'}
 export default function Friends(){
-  const [d,setD]=useState<D|null>(null),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[code,setCode]=useState(''),[prof,setProf]=useState<any>(null),[pid,setPid]=useState('')
-  const load=useCallback(async()=>{await supabase.rpc('my_friend_code');const {data,error}=await supabase.rpc('friends_list');if(error)setErr(error.message);else setD(data)},[])
+  const [xp,setXp]=useState<Record<string,number>>({}),[ach,setAch]=useState<string[]>([]),[d,setD]=useState<D|null>(null),[err,setErr]=useState(''),[msg,setMsg]=useState(''),[code,setCode]=useState(''),[prof,setProf]=useState<any>(null),[pid,setPid]=useState('')
+  const load=useCallback(async()=>{await supabase.rpc('my_friend_code');const {data,error}=await supabase.rpc('friends_list');if(error)setErr(error.message);else setD(data);const x=await supabase.rpc('friends_xp');if(x.data)setXp(x.data)},[])
   useEffect(()=>{load();const c=new URLSearchParams(location.search).get('add');if(c)setCode(c.toUpperCase())},[load])
   async function add(){setErr('');setMsg('');const {data,error}=await supabase.rpc('friend_request',{p_code:code});if(error)return setErr(error.message);setMsg(data);setCode('');load()}
   async function respond(id:string,ok:boolean){await supabase.rpc('friend_respond',{p_id:id,p_accept:ok});load()}
-  async function view(id:string){setErr('');const {data,error}=await supabase.rpc('friend_profile',{p_user:id});if(error)return setErr(error.message);setProf(data);setPid(id)}
+  async function view(id:string){setErr('');const {data,error}=await supabase.rpc('friend_profile',{p_user:id});if(error)return setErr(error.message);setProf(data);setPid(id);const ex=await supabase.rpc('friend_extras',{p_user:id});setAch(ex.data?.achievements||[]);if(ex.data)setXp(x=>({...x,[id]:ex.data.xp}))}
   async function viewMe(){const {data:{user}}=await supabase.auth.getUser();view(user!.id)}
   async function remove(){if(!confirm('Remove this friend?'))return;await supabase.rpc('friend_remove',{p_user:pid});setProf(null);load()}
   const link=d?`${location.origin}/friends?add=${d.code}`:''
@@ -40,16 +43,18 @@ export default function Friends(){
       <p className="text-xs text-zinc-500">Friends need to accept your request. Once you are friends you can see each other&apos;s streak, study hours, plan progress, mock scores and ranks. Your notes stay private.{d.outgoing>0&&` ${d.outgoing} request(s) waiting for a reply.`}</p></div>
     {d.incoming.length>0&&<div className={card+' space-y-2'}><p className="font-semibold">Friend requests</p>{d.incoming.map(r=><div key={r.id} className="flex items-center justify-between"><span>{r.name}</span>
       <span className="flex gap-2"><button onClick={()=>respond(r.id,true)} className="rounded-lg bg-emerald-500/20 p-2 text-emerald-300" aria-label="Accept"><Check size={16}/></button><button onClick={()=>respond(r.id,false)} className="rounded-lg bg-red-500/20 p-2 text-red-300" aria-label="Decline"><X size={16}/></button></span></div>)}</div>}
+    <Duels friends={d.friends.map(f=>({id:f.id,name:f.name}))}/>
     <div className="space-y-2"><p className="font-semibold">Your friends ({d.friends.length})</p>
       {d.friends.length===0&&<p className={card+' text-sm text-zinc-400'}>No friends yet. Share your code to get started.</p>}
       {d.friends.map(f=><div key={f.id} className={card+' flex flex-wrap items-center gap-3 !p-3'}>
-        <div className="min-w-0 flex-1"><p className="flex items-center gap-2 truncate font-medium">{f.name}{f.badges.map(b=><BadgeIcon key={b} id={b} size={11}/>)}</p>
+        <div className="min-w-0 flex-1"><p className="flex items-center gap-2 truncate font-medium">{f.name}<span className="rounded bg-white/10 px-1.5 text-[10px] text-cyan-300">{levelOf(xp[f.id]||0).name}</span>{f.badges.map(b=><BadgeIcon key={b} id={b} size={11}/>)}</p>
           <p className="text-xs text-zinc-400"><Flame size={12} className="mr-1 inline text-orange-300"/>{f.streak}d streak · <Clock size={12} className="mx-1 inline text-cyan-300"/>{f.hours}h · Week {f.week_rank?`#${f.week_rank}`:'–'} · All-time {f.all_rank?`#${f.all_rank}`:'–'}</p></div>
         <button onClick={()=>view(f.id)} className="rounded-xl border border-white/10 px-3 py-1.5 text-sm text-cyan-300">View profile</button></div>)}</div>
     {prof&&<div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={()=>setProf(null)}>
       <div className={card+' max-h-[90vh] w-full max-w-md space-y-4 overflow-y-auto !bg-[#0b0d1a]'} onClick={e=>e.stopPropagation()}>
         <div className="flex items-center justify-between"><h2 className="glow-text text-2xl font-extrabold">{prof.me?'My profile':prof.name}</h2><button onClick={()=>setProf(null)} aria-label="Close"><X/></button></div>
         <div className="flex flex-wrap gap-3">{KEYS.map(k=>{const on=prof.badges.includes(k);return <div key={k} className="flex items-center gap-2 text-xs"><BadgeIcon id={k} on={on}/><span className={on?'':'text-zinc-500'}>{BADGES[k].name}</span></div>})}</div>
+        <div><p className="text-sm text-cyan-300">Level {levelOf(xp[pid]||0).n} · {levelOf(xp[pid]||0).name} · {xp[pid]||0} XP</p><div className="mt-2 flex flex-wrap gap-2">{Object.keys(ACH).map(k=><AchIcon key={k} id={k} on={ach.includes(k)} size={14}/>)}</div></div>
         <div className="grid grid-cols-2 gap-2 text-center">{[['Streak',`${prof.streak} days`],['Study hours',prof.hours],['Full days done',prof.days_completed],['Week / All-time rank',`${prof.week_rank?'#'+prof.week_rank:'–'} / ${prof.all_rank?'#'+prof.all_rank:'–'}`]].map(([l,v])=><div key={l as string} className="rounded-xl bg-white/5 p-3"><p className="text-lg font-bold">{v}</p><p className="text-xs text-zinc-400">{l}</p></div>)}</div>
         {prof.plan_total?<div><p className="mb-1 text-sm text-zinc-300">{PLAN[prof.plan_months]} plan · day {prof.plan_day}/{prof.plan_total} · {prof.topics_done} topics done</p>
           <div className="h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-cyan-400" style={{width:Math.min(100,prof.topics_done/prof.plan_total*100)+'%'}}/></div></div>:<p className="text-sm text-zinc-500">No study plan chosen yet.</p>}
