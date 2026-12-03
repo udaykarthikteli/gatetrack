@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useRef} from 'react'
 import {PartyPopper} from 'lucide-react'
-export default function Celebrate({onClose}:{onClose:()=>void}){
+export default function Celebrate({onClose,title='Daily goal crushed!',text='All 4 sessions complete · 3.5 hours of focus. Tomorrow, again. 🔥'}:{onClose:()=>void,title?:string,text?:string}){
   const cv=useRef<HTMLCanvasElement>(null),cb=useRef(onClose);cb.current=onClose
   useEffect(()=>{
     const t=setTimeout(()=>cb.current(),5500);let raf=0
@@ -21,7 +21,7 @@ export default function Celebrate({onClose}:{onClose:()=>void}){
     <canvas ref={cv} className="pointer-events-none absolute inset-0 h-full w-full"/>
     <div className="relative max-w-sm animate-pulse rounded-3xl border border-cyan-400/60 bg-black/70 p-8 text-center shadow-[0_0_80px_rgb(var(--c400)_/_0.6)] backdrop-blur-xl">
       <PartyPopper className="mx-auto mb-3 text-cyan-300" size={44}/>
-      <h2 className="glow-text text-3xl font-extrabold">Daily goal crushed!</h2>
-      <p className="mt-2 text-zinc-300">All 4 sessions complete · 3.5 hours of focus. Tomorrow, again. 🔥</p>
+      <h2 className="glow-text text-3xl font-extrabold">{title}</h2>
+      <p className="mt-2 text-zinc-300">{text}</p>
       <button className="mt-5 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 px-6 py-2 font-semibold text-white">Keep going</button></div></div>
 }
