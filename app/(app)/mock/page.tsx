@@ -12,9 +12,11 @@ export default function Mock(){
   const [info,setInfo]=useState<Info|null>(null),[err,setErr]=useState(''),[busy,setBusy]=useState(false),[pt,setPt]=useState('1')
   const [att,setAtt]=useState<string|null>(null),[qs,setQs]=useState<Q[]>([]),[end,setEnd]=useState(0),[left,setLeft]=useState(0),[cur,setCur]=useState(0)
   const [ans,setAns]=useState<Record<number,string>>({}),[mark,setMark]=useState<Record<number,boolean>>({}),[seen,setSeen]=useState<Record<number,boolean>>({})
-  const [res,setRes]=useState<Res|null>(null),[rev,setRev]=useState<any[]|null>(null)
+  const [res,setRes]=useState<Res|null>(null),[rev,setRev]=useState<any[]|null>(null),[an,setAn]=useState<any>(null),[errs,setErrs]=useState(0)
   const loadInfo=useCallback(()=>{supabase.rpc('mock_info').then(({data,error})=>{if(error)setErr(error.message);else setInfo(data)})},[])
   useEffect(()=>{loadInfo()},[loadInfo])
+  useEffect(()=>{supabase.from('error_notes').select('id',{count:'exact',head:true}).eq('reviewed',false).then(({count})=>setErrs(count||0))},[])
+  useEffect(()=>{const id=att||(info?.attempt?.submitted?info.attempt.id:null);if(!id||!(res||info?.attempt?.submitted))return;supabase.rpc('mock_analytics',{p_attempt:id}).then(({data})=>{if(data)setAn(data)})},[res,info,att])
   async function open(id:string){
     const {data,error}=await supabase.rpc('mock_paper',{p_attempt:id});if(error)return setErr(error.message)
     const e=Date.parse(data.started_at)+180*60000-(Date.now()-Date.parse(data.server_now))
@@ -28,7 +30,7 @@ export default function Mock(){
     if(!att)return;setBusy(true)
     const {data,error}=await supabase.rpc('mock_submit',{p_attempt:att,p_answers:ans});setBusy(false)
     if(error)return setErr(error.message)
-    localStorage.removeItem('gt-mock-'+att);setRes(data);loadInfo();loadReview(att)
+    localStorage.removeItem('gt-mock-'+att);setRes(data);loadInfo();loadReview(att);supabase.rpc('save_mock_errors',{p_attempt:att}).then(()=>{})
   },[att,ans,loadInfo])
   useEffect(()=>{if(!att||res)return;const t=setInterval(()=>{const l=Math.max(0,Math.round((end-Date.now())/1000));setLeft(l);if(l===0){clearInterval(t);submit()}},500);return()=>clearInterval(t)},[att,res,end,submit])
   useEffect(()=>{if(att&&!res)localStorage.setItem('gt-mock-'+att,JSON.stringify({ans,mark}))},[att,res,ans,mark])
@@ -40,6 +42,11 @@ export default function Mock(){
     <div className={card+' text-center'}><p className="text-5xl font-extrabold">{done.score}<span className="text-xl text-zinc-500"> / {done.total}</span></p>
       {res&&<p className="mt-2 text-sm text-zinc-400">{res.correct} correct · {res.wrong} wrong · {res.skipped} skipped</p>}
       <Link href="/leaderboard" className="mt-3 inline-flex items-center gap-2 text-cyan-300"><Trophy size={16}/>See leaderboard</Link></div>
+    {an&&<div className={card+' space-y-3'}><p className="font-semibold">Mock analytics</p>
+      <p className="text-sm text-zinc-300">You scored <b>{an.score}</b> · average <b>{an.avg_score}</b> · top <b>{an.top_score}</b> · rank <b>#{an.rank}</b> of {an.takers}</p>
+      {an.subjects?.map((s:any)=>{const pm=Math.max(0,s.mine/s.possible*100),pa=Math.max(0,s.avg/s.possible*100);return <div key={s.subject} className="space-y-1"><div className="flex justify-between text-xs"><span>{s.subject}</span><span className="text-zinc-400">{s.mine}/{s.possible} · avg {s.avg}</span></div><div className="h-2 rounded-full bg-white/10"><div className="h-2 rounded-full bg-cyan-400" style={{width:pm+'%'}}/></div><div className="h-1.5 rounded-full bg-white/10"><div className="h-1.5 rounded-full bg-fuchsia-500/70" style={{width:pa+'%'}}/></div></div>})}
+      <p className="text-xs text-zinc-500">Cyan: you. Pink: the average of everyone who took this paper. Weakest: {[...(an.subjects||[])].sort((x:any,y:any)=>x.mine/x.possible-y.mine/y.possible).slice(0,3).map((s:any)=>s.subject).join(', ')||'–'}</p>
+      <Link href="/revision?tab=errors" className="text-sm text-cyan-300">Review your mistakes in the error notebook →</Link></div>}
     {!rev&&info.attempt&&<button onClick={()=>loadReview(info.attempt!.id)} className={card+' w-full text-cyan-300'}>Review answers and solutions</button>}
     {rev?.map(r=><div key={r.q_no} className={card+' space-y-2'}>
       <p className="text-xs text-zinc-400">Q{r.q_no} · {r.section==='GA'?'General Aptitude':'Core'} · {r.qtype} · {r.marks} mark{r.marks>1?'s':''} · <b className={Number(r.earned)>0?'text-emerald-300':Number(r.earned)<0?'text-red-300':''}>{Number(r.earned)>0?'+':''}{r.earned}</b></p>
@@ -81,6 +88,7 @@ export default function Mock(){
       <p className="text-xl font-bold">Mega Mock #{info.test_no}</p>
       <ul className="list-inside list-disc text-sm text-zinc-300"><li>GATE pattern: 65 questions · 100 marks · 180 minutes</li><li>General Aptitude 10 (5 × 1 mark + 5 × 2 marks), Core 55 (25 × 1 + 30 × 2)</li>
         <li>MCQ: −1/3 for a wrong 1-mark and −2/3 for a wrong 2-mark answer</li><li>MSQ and NAT: no negative marking, no partial credit</li><li>One attempt per Sunday. The timer keeps running if you close the page.</li></ul>
+      {errs>0&&<Link href="/revision?tab=errors" className="block rounded-lg bg-amber-400/10 p-2 text-sm text-amber-200">📓 You have {errs} unreviewed mistake{errs>1?'s':''} in your error notebook. Review them before the mock →</Link>}
       {info.questions>0&&info.questions<65&&<p className="flex items-center gap-2 rounded-lg bg-amber-400/10 p-2 text-sm text-amber-200"><AlertTriangle size={16}/>This paper currently has {info.questions} of 65 questions, so it is a sample.</p>}
       {info.questions===0&&<p className="text-sm text-zinc-400">This week&apos;s paper has not been uploaded yet.</p>}
       {a&&!a.submitted&&info.is_sunday?<button onClick={()=>open(a.id)} className="w-full rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-500 py-2.5 font-semibold text-white">Resume test</button>
