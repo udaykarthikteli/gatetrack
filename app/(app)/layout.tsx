@@ -2,10 +2,11 @@
 import {useEffect,useState} from 'react'
 import Link from 'next/link'
 import {usePathname,useRouter} from 'next/navigation'
-import {LayoutDashboard,CalendarCheck,NotebookPen,LogOut,Sigma,Trophy,ClipboardCheck,Users,Settings as Cog} from 'lucide-react'
+import {LayoutDashboard,CalendarCheck,NotebookPen,LogOut,Sigma,Trophy,ClipboardCheck,Users,Repeat2,Zap,Menu,Settings as Cog} from 'lucide-react'
 import {supabase} from '@/lib/supabase'
 import {setPlan} from '@/lib/schedule'
-const nav=[{h:'/',l:'Dashboard',i:LayoutDashboard,s:'Home'},{h:'/plan',l:"Today's Plan",i:CalendarCheck},{h:'/notes',l:'Notes',i:NotebookPen},{h:'/mock',l:'Mega Mock',i:ClipboardCheck,s:'Mock'},{h:'/leaderboard',l:'Leaderboard',i:Trophy,s:'Ranks'},{h:'/friends',l:'Friends',i:Users},{h:'/settings',l:'Settings',i:Cog}]
+const nav=[{h:'/',l:'Dashboard',i:LayoutDashboard,s:'Home'},{h:'/plan',l:"Today's Plan",i:CalendarCheck,s:'Plan'},{h:'/revision',l:'Revision',i:Repeat2,s:'Revise'},{h:'/notes',l:'Notes',i:NotebookPen,s:'Notes'},{h:'/mock',l:'Mega Mock',i:ClipboardCheck,s:'Mock'},{h:'/leaderboard',l:'Leaderboard',i:Trophy,s:'Ranks'},{h:'/friends',l:'Friends',i:Users,s:'Friends'},{h:'/progress',l:'My Progress',i:Zap,s:'Progress'},{h:'/settings',l:'Settings',i:Cog,s:'Settings'}]
+const bottom=[nav[0],nav[1],nav[2],nav[4],nav[6],{h:'/more',l:'More',i:Menu,s:'More'}]
 export default function L({children}:{children:React.ReactNode}){
   const r=useRouter(),p=usePathname(),[ok,setOk]=useState(false),[needs,setNeeds]=useState(false)
   useEffect(()=>{
@@ -30,7 +31,7 @@ export default function L({children}:{children:React.ReactNode}){
     </aside>
     <main className="mx-auto w-full min-w-0 max-w-4xl flex-1 p-4 pb-28 md:p-8">{children}</main>
     <nav className="fixed inset-x-3 bottom-3 flex justify-around rounded-2xl border border-white/10 bg-black/60 py-2 shadow-[0_0_30px_rgba(99,102,241,0.25)] backdrop-blur-xl md:hidden">
-      {nav.map(n=><Link key={n.h} href={n.h} className={`flex flex-col items-center gap-0.5 text-[10px] ${p===n.h?'text-cyan-300 drop-shadow-[0_0_8px_rgb(var(--c400))]':'text-zinc-400'}`}><n.i size={20}/>{n.s||n.l.replace("Today's ",'')}</Link>)}
+      {bottom.map(n=><Link key={n.h} href={n.h} className={`flex flex-col items-center gap-0.5 text-[10px] ${p===n.h?'text-cyan-300 drop-shadow-[0_0_8px_rgb(var(--c400))]':'text-zinc-400'}`}><n.i size={20}/>{n.s||n.l.replace("Today's ",'')}</Link>)}
       
     </nav></div>
 }
