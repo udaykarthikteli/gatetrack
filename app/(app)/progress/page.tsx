@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
-import {Zap,Share2,Award,FileBarChart} from 'lucide-react'
+import {Zap,Share2,Award,FileBarChart,Download} from 'lucide-react'
+import Heatmap from '@/components/Heatmap'
 import {supabase,card} from '@/lib/supabase'
 import {iso,addDays,planFor} from '@/lib/schedule'
 import {stats,Row} from '@/lib/stats'
@@ -24,6 +25,7 @@ export default function Progress(){
   const mk=mocks[0]?`${mocks[0].score}/${mocks[0].total_marks}${mocks[1]?` (${mocks[0].score>=mocks[1].score?'+':''}${(mocks[0].score-mocks[1].score).toFixed(1)})`:''}`:'–'
   const tiles:[string,string][]=[['Study time',hm(secs)],['Full days',`${full}/7`],['Sessions done',`${sess}/28`],['Streak',`${streak} days`],['Top subject',best],['Last mock',mk]]
   const range=`${days[0].slice(5)} to ${today.slice(5)}`
+  function exportCsv(){const N=['General Aptitude','Core subject','PYQs and practice','Revision'];const lines=['date,session,completed,minutes',...[...(rows||[])].sort((a,b)=>a.study_date.localeCompare(b.study_date)||a.session_idx-b.session_idx).map(r=>`${r.study_date},${N[r.session_idx]},${r.done?'yes':'no'},${Math.round(r.seconds/60)}`)];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='gatetrack-study-log.csv';a.click()}
   async function shareImage(){
     const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d')!,rgb=accentRGB(),ac=`rgb(${rgb})`
     const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#05060f');g.addColorStop(1,'#16143c');x.fillStyle=g;x.fillRect(0,0,1080,1350)
@@ -51,9 +53,11 @@ export default function Progress(){
     <div className={card+' space-y-3'}><p className="flex items-center gap-2 font-semibold"><Award size={18} className="text-cyan-300"/>Achievements ({pg.achievements.length}/{Object.keys(ACH).length})</p>
       <div className="grid gap-2 sm:grid-cols-2">{Object.entries(ACH).map(([k,a])=>{const on=pg.achievements.includes(k);return <div key={k} className={`flex items-center gap-3 rounded-xl border border-white/10 p-3 ${on?'':'opacity-60'}`}><AchIcon id={k} on={on}/>
         <div className="min-w-0"><p className="text-sm font-medium">{a.name}</p><p className="text-xs text-zinc-400">{a.desc}</p></div></div>})}</div></div>
+    <Heatmap rows={rows}/>
     <div className={card+' space-y-3'}><p className="flex items-center gap-2 font-semibold"><FileBarChart size={18} className="text-cyan-300"/>Weekly report card <span className="text-xs font-normal text-zinc-400">{range}</span></p>
       <div className="grid grid-cols-2 gap-2">{tiles.map(([l,v])=><div key={l} className="rounded-xl bg-white/5 p-3"><p className="text-xs text-zinc-400">{l}</p><p className="truncate text-lg font-bold">{v}</p></div>)}</div>
       <button onClick={shareImage} className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-indigo-500 to-fuchsia-500 py-2.5 font-semibold text-white"><Share2 size={16}/>Share as image</button>
+      <button onClick={exportCsv} className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 py-2 text-sm text-zinc-300"><Download size={16}/>Export study log (CSV)</button>
       <p className="text-xs text-zinc-500">The image is drawn on your device. Nothing is uploaded.</p></div>
   </div>
 }
